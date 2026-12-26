@@ -23,5 +23,20 @@ namespace DataImport.API.Controllers
 
             return Ok(result);
         }
+        
+        
+        [HttpPost("alias", Name = "Search-Aliases")]
+        public async Task<IActionResult> GetAliasRecords(
+            [FromBody] SearchRequest request,
+            CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(request?.Name))
+                return BadRequest("Search name is required.");
+
+            var result = await _mediator.Send(
+                new GetFreeTextSearchQuery(request.Name, AliasOnly: true), ct);
+
+            return Ok(result);
+        }
     }
 }

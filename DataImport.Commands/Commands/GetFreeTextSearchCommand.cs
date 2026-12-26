@@ -27,12 +27,12 @@ public class GetFreeTextSearchQueryHandler
         if (parts.Length == 0)
             return new FreeTextSearchResponseDto();
 
-        // Cache key is keyed on `parts` only — the DB round-trip is what's expensive
-        // and reusable across callers. Scoring/tolerance is cheap in-memory work
-        // and depends on the raw request.Name + request.Tolerance, so it stays
-        // outside the cached delegate — otherwise the first caller's Tolerance
-        // would silently apply to every caller for the next 5 minutes.
-        var cacheKey = $"FreeTextSearch_OR_{string.Join("_", parts)}";
+        // Cache key covers only what changes the DB round-trip: `parts` and AliasOnly.
+        // Scoring/tolerance is cheap in-memory work and depends on the raw
+        // request.Name + request.Tolerance, so it stays outside the cached
+        // delegate — otherwise the first caller's Tolerance would silently
+        // apply to every caller for the next 5 minutes.
+        var cacheKey = $"FreeTextSearch_OR_{request.AliasOnly}_{string.Join("_", parts)}";
         var matches = await _cache.GetOrSetAsync<List<SanctionDetail>>(
             cacheKey,
             async _ =>
@@ -50,9 +50,10 @@ public class GetFreeTextSearchQueryHandler
                         EF.Functions.FreeText(a.LastName!, w));
                 }
 
-                // UNION of two full-text lookups: primary names and aliases.
-                var ids = _db.SanctionDetails.Where(predicate).Select(s => s.Id)
-                    .Union(_db.SanctionAliases.Where(aliasPredicate).Select(a => a.SanctionDetailId));
+                // Aliases always; primary names too unless the caller wants aliases only.
+                var ids = _db.SanctionAliases.Where(aliasPredicate).Select(a => a.SanctionDetailId);
+                if (!request.AliasOnly)
+                    ids = ids.Union(_db.SanctionDetails.Where(predicate).Select(s => s.Id));
 
                 return await _db.SanctionDetails
                     .AsNoTracking()
@@ -69,7 +70,7 @@ public class GetFreeTextSearchQueryHandler
         var scored = matches
             .Select(m =>
             {
-                var score = Score(m.FirstName, m.LastName);
+                var score = request.AliasOnly ? 0 : Score(m.FirstName, m.LastName);
                 SanctionAlias? matched = null;
 
                 foreach (var alias in m.Aliases)
