@@ -1,6 +1,3 @@
-using DataImport.API.Controllers.BaseController;
-using DataImport.Commands.Queries;
-
 namespace DataImport.API.Controllers
 {
     [Route("api/v{version:apiVersion}/Search")]

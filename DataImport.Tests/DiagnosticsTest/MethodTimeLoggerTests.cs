@@ -1,4 +1,3 @@
-
 namespace DataImport.Tests.DiagnosticsTest;
 
 public class MethodTimeLoggerTests

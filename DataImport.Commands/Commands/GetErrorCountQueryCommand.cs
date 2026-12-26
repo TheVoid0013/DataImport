@@ -1,12 +1,5 @@
 ﻿namespace DataImport.API.Commands;
 
-using DataImport.Data.Data;
-using DataImport.Presentation.GenericDTO;
-using Facet.Extensions;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using DataImport.Commands.Queries;
-
 public class GetErrorCountQueryCommand : IRequestHandler<GetErrorCountQuery, object>
 {
     private readonly SanctionsDbContext _db;

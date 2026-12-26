@@ -1,10 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Text;
-
-namespace DataImport.Data.Models
+﻿namespace DataImport.Data.Models
 {
     [Table("DataImportLogs")]
     [Index(nameof(RanAtUtc))]

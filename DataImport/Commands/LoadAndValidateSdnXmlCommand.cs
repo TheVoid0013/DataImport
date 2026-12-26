@@ -1,9 +1,4 @@
-﻿using System.Xml.Linq;
-using MediatR;
-using MethodTimer;
-using Microsoft.Extensions.Logging;
-
-namespace DataImport.Commands
+﻿namespace DataImport.Commands
 {
     public record LoadAndValidateSdnXmlCommand(Stream RawXml) : IRequest<Stream>;
 

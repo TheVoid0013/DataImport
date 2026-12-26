@@ -1,15 +1,3 @@
-using DataImport.Commands.Queries;
-
-using DataImport.Commands.Services;
-using DataImport.Data.Data;
-using DataImport.Data.Models;
-using DataImport.Presentation.GenericDTO;
-using Facet.Extensions;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using ZiggyCreatures.Caching.Fusion;
-using LinqKit;
-
 namespace DataImport.Commands.Commands;
 
 public class GetFreeTextSearchQueryHandler

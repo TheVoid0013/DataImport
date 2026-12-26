@@ -1,10 +1,4 @@
-﻿using System.Net;
-using System.Net.Mail;
-using DataImport.Configuration;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-
-namespace DataImport.Notifications;
+﻿namespace DataImport.Notifications;
 
 public class SmtpImportFailureNotifier : IImportFailureNotifier
 {

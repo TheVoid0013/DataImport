@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Filters;
-
 namespace DataImport.API.Filters;
 
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method)]

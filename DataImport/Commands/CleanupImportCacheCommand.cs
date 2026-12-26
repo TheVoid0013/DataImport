@@ -1,11 +1,4 @@
-﻿using DataImport.Configuration;
-using MediatR;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using System.Globalization;
-using MethodTimer;
-
-namespace DataImport.Commands
+﻿namespace DataImport.Commands
 {
     /// <summary>
     /// Deletes cached sdn.xml date-folders (yyyy-MM-dd, created by

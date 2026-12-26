@@ -1,7 +1,4 @@
-﻿using DataImport.Data.Data;
-using Microsoft.EntityFrameworkCore;
-
-namespace DataImport.API.Configuration
+﻿namespace DataImport.API.Configuration
 {
     public static class DatabaseConfiguration
     {

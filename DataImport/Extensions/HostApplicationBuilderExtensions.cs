@@ -1,15 +1,4 @@
-﻿using DataImport.Commands;
-using DataImport.Configuration;
-using DataImport.Data.Models;
-using DataImport.Data.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Serilog;
-
-namespace DataImport.Extensions;
+﻿namespace DataImport.Extensions;
 
 /// <summary>
 /// Registration for each service the import job depends on. Split into small,

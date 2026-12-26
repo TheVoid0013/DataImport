@@ -1,3 +1,1 @@
-﻿using DataImport.Hosting;
-
-return await ImportRunner.RunAsync(args);
+﻿return await ImportRunner.RunAsync(args);

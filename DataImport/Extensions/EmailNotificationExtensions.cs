@@ -1,9 +1,4 @@
-﻿using DataImport.Configuration;
-using DataImport.Notifications;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-
-namespace DataImport.Extensions;
+﻿namespace DataImport.Extensions;
 
 public static class EmailNotificationExtensions
 {
