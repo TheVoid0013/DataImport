@@ -89,6 +89,7 @@ public class GetFreeTextSearchQueryHandler
         {
             var dto = x.Model.ToFacet<FreeTextSearchResultDto>();
             dto.MatchScore = Math.Round(x.Score, 2);
+            dto.MatchedOn = x.Alias is null ? MatchSource.PrimaryName : MatchSource.Alias;
             if (x.Alias is not null)
             {
                 dto.MatchedAlias = $"{x.Alias.FirstName} {x.Alias.LastName}".Trim();

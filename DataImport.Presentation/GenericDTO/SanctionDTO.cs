@@ -39,6 +39,8 @@
     public partial class FreeTextSearchResultDto
     {
         public double MatchScore { get; set; }
+        
+        public MatchSource MatchedOn { get; set; }
 
         // Set only when an alias scored higher than the primary name.
         public string? MatchedAlias { get; set; }
