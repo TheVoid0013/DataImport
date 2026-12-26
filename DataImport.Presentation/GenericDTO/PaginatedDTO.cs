@@ -1,6 +1,4 @@
-﻿using Facet.Extensions;
-
-namespace DataImport.Presentation.GenericDTO
+﻿namespace DataImport.Presentation.GenericDTO
 {
  
     /// <summary>
