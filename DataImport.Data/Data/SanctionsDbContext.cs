@@ -6,6 +6,7 @@
 
         public DbSet<DataImportLog> DataImportLogs => Set<DataImportLog>();
 
+        public DbSet<SanctionAlias> SanctionAliases => Set<SanctionAlias>();
 
         public SanctionsDbContext(DbContextOptions<SanctionsDbContext> options) : base(options)
         {
@@ -27,6 +28,10 @@
 
                 entity.Property(e => e.ImportedAtUtc)
                       .IsRequired();
+                
+                entity.HasMany(e => e.Aliases)
+                    .WithOne()
+                    .HasForeignKey(a => a.SanctionDetailId);
             });
 
 
@@ -35,6 +40,8 @@
                 entity.Property(e => e.RanAtUtc)
                       .IsRequired();
             });
+            
+            
 
         }
      }

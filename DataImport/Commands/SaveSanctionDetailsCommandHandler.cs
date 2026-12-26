@@ -152,6 +152,8 @@
                     string.Join(", ", relisted.Take(MaxUidsToLog)));
             }
 
+            await SyncAliasesAsync(request.Records, existingByUid, cancellationToken);
+            
             // ---- Sweep: only reached if the whole upsert succeeded ----
             if (toRemove.Count > 0)
             {
@@ -175,6 +177,46 @@
             }
 
             return new SaveSanctionDetailsResult(inserted, updated, unchanged, toRemove.Count);
+        }
+        
+        // Compared separately from the parent, so existing rows get backfilled too.
+        private async Task SyncAliasesAsync(
+            List<SanctionDetail> records,
+            Dictionary<string, SanctionDetail> existingByUid,
+            CancellationToken cancellationToken)
+        {
+            var stored = (await _db.SanctionAliases.AsNoTracking().ToListAsync(cancellationToken))
+                .ToLookup(a => a.SanctionDetailId);
+
+            var changed = 0;
+
+            foreach (var batch in records.Chunk(BatchSize))
+            {
+                foreach (var record in batch)
+                {
+                    // New records got their Id (and aliases) from the insert.
+                    var detailId = existingByUid.TryGetValue(record.RecordUniqueId, out var existing)
+                        ? existing.Id
+                        : record.Id;
+
+                    var old = stored[detailId].ToList();
+                    if (old.Select(Key).ToHashSet().SetEquals(record.Aliases.Select(Key)))
+                        continue;
+
+                    record.Aliases.ForEach(a => a.SanctionDetailId = detailId);
+                    _db.SanctionAliases.RemoveRange(old);
+                    _db.SanctionAliases.AddRange(record.Aliases);
+                    changed++;
+                }
+
+                await _db.SaveChangesAsync(cancellationToken);
+                _db.ChangeTracker.Clear();
+            }
+
+            _logger.LogInformation("Aliases synced for {Count} records.", changed);
+
+            static (int, string, AliasCategory, string?, string?) Key(SanctionAlias a) =>
+                (a.AliasUid, a.Type, a.Category, a.FirstName, a.LastName);
         }
     }
 }

@@ -40,6 +40,8 @@ namespace DataImport.Data.Models
         
         [StringLength(64)]
         public string? ContentHash { get; set; }
+        
+        public List<SanctionAlias> Aliases { get; set; } = [];
 
     }
 }

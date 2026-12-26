@@ -32,3 +32,5 @@ global using MethodTimer;
 global using DataImport.Data.Models;
 
 global using System.Xml.Linq;
+
+global using DataImport.Data.Enums;

@@ -74,7 +74,8 @@
                     LastName = lastName,
                     FirstName = firstName,
                     Country = country,
-                    XmlRecord = entry.ToString(SaveOptions.DisableFormatting)
+                    XmlRecord = entry.ToString(SaveOptions.DisableFormatting),
+                    Aliases = ParseAliases(entry),
                 });
             }
 
@@ -88,5 +89,25 @@
 
             return Task.FromResult(results);
         }
+        
+        
+        private static List<SanctionAlias> ParseAliases(XElement entry) =>
+            entry.Elements(Ns + "akaList")
+                .Elements(Ns + "aka")
+                .Select(aka => new SanctionAlias
+                {
+                    AliasUid = (int?)aka.Element(Ns + "uid")
+                               ?? throw new InvalidOperationException("Encountered an aka with no uid."),
+                    Type = (string?)aka.Element(Ns + "type") ?? "a.k.a.",
+                    // Only an explicit "weak" downgrades; anything else stays Strong.
+                    Category = string.Equals((string?)aka.Element(Ns + "category"), "weak", StringComparison.OrdinalIgnoreCase)
+                        ? AliasCategory.Weak
+                        : AliasCategory.Strong,
+                    FirstName = (string?)aka.Element(Ns + "firstName"),
+                    LastName = (string?)aka.Element(Ns + "lastName")
+                })
+                .Where(a => !string.IsNullOrWhiteSpace(a.FirstName) || !string.IsNullOrWhiteSpace(a.LastName))
+                .DistinctBy(a => a.AliasUid)
+                .ToList();
     }
 }
