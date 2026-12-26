@@ -38,17 +38,26 @@ public class GetFreeTextSearchQueryHandler
             async _ =>
             {
                 var predicate = PredicateBuilder.New<SanctionDetail>(false);
+                var aliasPredicate = PredicateBuilder.New<SanctionAlias>(false);
                 foreach (var word in parts)
                 {
                     var w = word;
                     predicate = predicate.Or(s =>
                         EF.Functions.FreeText(s.FirstName!, w) ||
                         EF.Functions.FreeText(s.LastName, w));
+                    aliasPredicate = aliasPredicate.Or(a =>
+                        EF.Functions.FreeText(a.FirstName!, w) ||
+                        EF.Functions.FreeText(a.LastName!, w));
                 }
+
+                // UNION of two full-text lookups: primary names and aliases.
+                var ids = _db.SanctionDetails.Where(predicate).Select(s => s.Id)
+                    .Union(_db.SanctionAliases.Where(aliasPredicate).Select(a => a.SanctionDetailId));
 
                 return await _db.SanctionDetails
                     .AsNoTracking()
-                    .Where(predicate)
+                    .Include(s => s.Aliases)
+                    .Where(s => ids.Contains(s.Id))
                     .ToListAsync(ct);
             },
             options => options.SetDuration(TimeSpan.FromMinutes(5)),
@@ -58,10 +67,19 @@ public class GetFreeTextSearchQueryHandler
         // Score every candidate against the original (unsanitized) name and
         // keep only what clears the caller's tolerance threshold.
         var scored = matches
-            .Select(m => new
+            .Select(m =>
             {
-                Model = m,
-                Score = _scorer.Score(request.Name, $"{m.FirstName} {m.LastName}".Trim()) * 100
+                var score = Score(m.FirstName, m.LastName);
+                SanctionAlias? matched = null;
+
+                foreach (var alias in m.Aliases)
+                {
+                    var aliasScore = Score(alias.FirstName, alias.LastName);
+                    if (aliasScore > score)
+                        (score, matched) = (aliasScore, alias);
+                }
+
+                return new { Model = m, Score = score, Alias = matched };
             })
             .Where(x => x.Score >= request.Tolerance)
             .OrderByDescending(x => x.Score)
@@ -71,6 +89,11 @@ public class GetFreeTextSearchQueryHandler
         {
             var dto = x.Model.ToFacet<FreeTextSearchResultDto>();
             dto.MatchScore = Math.Round(x.Score, 2);
+            if (x.Alias is not null)
+            {
+                dto.MatchedAlias = $"{x.Alias.FirstName} {x.Alias.LastName}".Trim();
+                dto.MatchedAliasCategory = x.Alias.Category;
+            }
             return dto;
         }).ToList();
 
@@ -85,7 +108,7 @@ public class GetFreeTextSearchQueryHandler
                 .ToList(),
 
             DistinctCountries = scored
-                .Select(x => x.Model.Country)
+                .Select(x => x.Model.Country!)
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .Distinct()
                 .OrderBy(s => s)
@@ -93,5 +116,8 @@ public class GetFreeTextSearchQueryHandler
 
             Results = resultDtos
         };
+
+        double Score(string? first, string? last) =>
+            _scorer.Score(request.Name, $"{first} {last}".Trim()) * 100;
     }
 }

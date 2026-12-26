@@ -27,7 +27,7 @@
     public partial class ImportLogDto { }
 
     /// <summary>
-    /// Projection for free-text search results.
+    /// Projection for a single free-text search hit.
     /// Excludes the internal ID and aliases.
     /// </summary>
     [Facet(typeof(SanctionDetail),
@@ -39,10 +39,15 @@
     public partial class FreeTextSearchResultDto
     {
         public double MatchScore { get; set; }
+
+        // Set only when an alias scored higher than the primary name.
+        public string? MatchedAlias { get; set; }
+
+        public AliasCategory? MatchedAliasCategory { get; set; }
     }
 
     /// <summary>
-    /// Paginated free-text search response with distinct filter values.
+    /// Free-text search response with distinct filter values.
     /// </summary>
     public class FreeTextSearchResponseDto
     {
