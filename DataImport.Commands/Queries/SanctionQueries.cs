@@ -1,7 +1,4 @@
-﻿using MediatR;
-using DataImport.Presentation.GenericDTO;
-
-namespace DataImport.Commands.Queries;
+﻿namespace DataImport.Commands.Queries;
 
 public record GetSanctionByIdQuery(string Id)
     : IRequest<SanctionDetailDto?>;

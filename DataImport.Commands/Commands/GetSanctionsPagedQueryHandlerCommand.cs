@@ -1,12 +1,4 @@
-﻿using DataImport.Data.Data;
-using DataImport.Presentation.GenericDTO;
-using Facet.Extensions;
-using MediatR;
-using Microsoft.EntityFrameworkCore;
-using DataImport.Commands.Queries;
-using ZiggyCreatures.Caching.Fusion;
-
-namespace DataImport.API.Commands;
+﻿namespace DataImport.API.Commands;
 
 public class GetSanctionsPagedQueryHandlerCommand : IRequestHandler<GetSanctionsPagedQuery, PagedResult<SanctionListItemDto>>
 {

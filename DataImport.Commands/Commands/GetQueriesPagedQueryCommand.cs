@@ -1,13 +1,4 @@
-﻿using DataImport.Commands.Queries;
-using DataImport.Data.Data;
-using DataImport.Data.Models;
-using DataImport.Presentation.GenericDTO;
-using Microsoft.EntityFrameworkCore;
-using MediatR;
-using Facet.Extensions;
-using ZiggyCreatures.Caching.Fusion;
-
-namespace DataImport.API.Commands;
+﻿namespace DataImport.API.Commands;
 
 public class GetQueriesPagedQueryCommand : IRequestHandler<GetQueriesPagedQuery, PagedResult<ImportLogDto>>
 {

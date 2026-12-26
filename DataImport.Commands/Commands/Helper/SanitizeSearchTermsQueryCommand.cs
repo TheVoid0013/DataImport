@@ -1,7 +1,3 @@
-using System.Text.RegularExpressions;
-using MediatR;
-using DataImport.Commands.Queries;
-
 namespace DataImport.Commands.Commands.Helper;
 
 public class SanitizeSearchTermsQueryCommand : IRequestHandler<SanitizeSearchTermsQuery, string[]>
