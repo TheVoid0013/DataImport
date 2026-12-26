@@ -1,5 +1,3 @@
-
-
 namespace DataImport.Tests.ExtensionsTest;
 
 public class HostApplicationBuilderExtensionsTests
