@@ -1,9 +1,3 @@
-using DataImport.API.Controllers.BaseController;
-using DataImport.Commands.Queries;
-using DataImport.Presentation.GenericDTO;
-using MediatR;
-using Microsoft.AspNetCore.Mvc;
-
 namespace DataImport.API.Controllers;
 
 [Route("api/v{version:apiVersion}/Stats")]
