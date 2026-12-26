@@ -21,4 +21,5 @@ public record GetDelistedSanctionsPagedQuery(
 public record SearchRequest(string Name);
 
 // Added a normal Tolerance as it is not optimized yet.
-public record GetFreeTextSearchQuery(string Name, double Tolerance = 5.0) : IRequest<FreeTextSearchResponseDto>;
+public record GetFreeTextSearchQuery(string Name, double Tolerance = 5.0, bool AliasOnly = false)
+    : IRequest<FreeTextSearchResponseDto>;
