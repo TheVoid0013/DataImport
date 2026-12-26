@@ -66,6 +66,44 @@ namespace DataImport.Migrations
                     b.ToTable("DataImportLogs");
                 });
 
+            modelBuilder.Entity("DataImport.Data.Models.SanctionAlias", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AliasUid")
+                        .HasColumnType("int");
+
+                    b.Property<byte>("Category")
+                        .HasColumnType("tinyint");
+
+                    b.Property<string>("FirstName")
+                        .HasMaxLength(350)
+                        .HasColumnType("nvarchar(350)");
+
+                    b.Property<string>("LastName")
+                        .HasMaxLength(350)
+                        .HasColumnType("nvarchar(350)");
+
+                    b.Property<Guid>("SanctionDetailId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SanctionDetailId", "AliasUid")
+                        .IsUnique();
+
+                    b.ToTable("SanctionAliases");
+                });
+
             modelBuilder.Entity("DataImport.Data.Models.SanctionDetail", b =>
                 {
                     b.Property<Guid>("Id")
@@ -125,6 +163,20 @@ namespace DataImport.Migrations
                     b.HasIndex("IsActive", "SdnType", "LastName");
 
                     b.ToTable("SanctionDetails");
+                });
+
+            modelBuilder.Entity("DataImport.Data.Models.SanctionAlias", b =>
+                {
+                    b.HasOne("DataImport.Data.Models.SanctionDetail", null)
+                        .WithMany("Aliases")
+                        .HasForeignKey("SanctionDetailId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DataImport.Data.Models.SanctionDetail", b =>
+                {
+                    b.Navigation("Aliases");
                 });
 #pragma warning restore 612, 618
         }
