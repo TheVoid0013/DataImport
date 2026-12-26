@@ -1,11 +1,4 @@
-﻿using DataImport.Data.Data;
-using DataImport.Data.Models;
-using DataImport.Notifications;
-using MediatR;
-using Microsoft.Extensions.Logging;
-using MethodTimer;
-
-namespace DataImport.Commands
+﻿namespace DataImport.Commands
 {
     public record ImportOfacSdnDataCommand : IRequest<ImportOfacSdnDataResult>;
 

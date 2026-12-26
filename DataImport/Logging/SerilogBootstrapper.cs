@@ -1,7 +1,4 @@
-﻿using Serilog;
-using Serilog.Events;
-
-namespace DataImport.Logging;
+﻿namespace DataImport.Logging;
 
 /// <summary>
 /// Configures the static Serilog logger used before and during host startup.

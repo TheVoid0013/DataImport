@@ -1,12 +1,4 @@
-﻿using DataImport.Data.Data;
-using DataImport.Data.Models;
-using MediatR;
-using MethodTimer;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
-
-namespace DataImport.Commands
+﻿namespace DataImport.Commands
 {
     /// <summary>
     /// Upserts parsed SanctionDetail records: inserts new ones, updates changed
