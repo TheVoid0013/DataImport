@@ -1,10 +1,6 @@
 # DataImport
 
-[![Build](https://github.com/TheVoid0013/DataImport/actions/workflows/build.yml/badge.svg)](https://github.com/TheVoid0013/DataImport/actions/workflows/build.yml)
-![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE.md)
-
-DataImport loads the U.S. Treasury **OFAC Specially Designated Nationals (SDN) list** into SQL Server, keeps it in sync from day to day (including delistings), and exposes it through a versioned REST API with fuzzy name search.
+DataImport loads the U.S. Treasury **OFAC Specially Designated Nationals (SDN) list** into SQL Server, keeps it in sync from day to day (including delistings), and exposes it through a versioned REST API with fuzzy search over names and aliases.
 
 It has two parts:
 
@@ -49,11 +45,12 @@ CleanupImportCache ─► DownloadSdnXml ─► LoadAndValidateSdnXml ─► Par
 1. **Clean up the cache.** Deletes cached download folders older than `CacheRetentionDays`. If this step fails, the import logs a warning and carries on.
 2. **Download.** Fetches `sdn.xml` from OFAC and streams it straight to disk under `RootFolder/yyyy-MM-dd/`. If today's file is already there, it is reused instead of downloaded again.
 3. **Validate.** Rejects the file if it is smaller than 5 MB, is not well-formed XML, has an unexpected root namespace, or contains fewer than 1,000 `sdnEntry` elements.
-4. **Parse.** Builds one `SanctionDetail` per `sdnEntry`, keeping the uid, SDN type, last name, first name, the first address's country and the raw entry XML. **Any** malformed entry (a missing uid, a duplicate uid, or a missing last name or SDN type) fails the whole import. A silently skipped entry would otherwise look like a delisting in the next step.
+4. **Parse.** Builds one `SanctionDetail` per `sdnEntry`, keeping the uid, SDN type, last name, first name, the first address's country, the aliases (`akaList`, each marked strong or weak) and the raw entry XML. **Any** malformed entry (a missing uid, a duplicate uid, or a missing last name or SDN type) fails the whole import. A silently skipped entry would otherwise look like a delisting in the next step.
 5. **Save (upsert and delist):**
    - Loads the existing records and works out which ones would be delisted **before writing anything**.
    - Aborts if more records would be delisted than `Import:MaxRemovalsPerRun` allows (default 500). A truncated file looks the same as a mass delisting.
    - Inserts new records, updates changed ones, leaves unchanged ones alone and reactivates relisted ones, in batches of 500.
+   - Syncs `SanctionAliases` for every record in the file, rewriting only records whose aliases changed. Rows imported before the table existed are backfilled this way.
    - Soft-deletes records that are no longer in the file by setting `IsActive = false` and `RemovedAtUtc`.
 
 Every run writes a row to `DataImportLogs` with its counts, whether it succeeded and any error message. If a run fails, an alert is emailed over SMTP. A failed email never fails the import.
@@ -62,11 +59,18 @@ The runner tries an import **up to 3 times, 15 minutes apart**. SQL Server calls
 
 ### Name search
 
-`POST /api/v1/Search` works like this:
+There are two search endpoints:
+
+- `POST /api/v1/Search` matches primary names and aliases.
+- `POST /api/v1/Search/alias` matches aliases only.
+
+Both work like this:
 
 1. **Sanitizes** the input. It strips punctuation, then removes legal suffixes (`ltd`, `llc`, `gmbh`, …) and personal titles (`mr`, `dr`, `sheikh`, …). Generic business words (`bank`, `trading`, `holdings`, …) are removed only if other words remain.
-2. **Finds candidates** with SQL Server full-text search (`FREETEXT`) on `FirstName` and `LastName`, ORing the remaining words together. Candidates are cached for 5 minutes in FusionCache, keyed on the sanitized words.
-3. **Re-ranks** the candidates by character-bigram cosine similarity against the original input and drops anything below the tolerance threshold. Results come back sorted by `MatchScore` (0–100), with the distinct SDN types and countries among them.
+2. **Finds candidates** with SQL Server full-text search (`FREETEXT`), ORing the remaining words together. Candidates are cached for 5 minutes in FusionCache, keyed on the sanitized words and the search type.
+3. **Re-ranks** the candidates by character-bigram cosine similarity against the original input. Each record takes its best score across its names, and anything below the tolerance threshold is dropped. Results come back sorted by `matchScore` (0–100), with the distinct SDN types and countries among them.
+
+Each result says what matched in `matchedOn` (`PrimaryName` or `Alias`). For alias matches, `matchedAlias` and `matchedAliasCategory` (`Strong` or `Weak`) are also filled in.
 
 ---
 
@@ -247,36 +251,40 @@ All routes are versioned under `/api/v1/`. When no version is given, v1 is assum
 
 | Method | Route | Description |
 |---|---|---|
-| `POST` | `/api/v1/Search` | Fuzzy name search |
+| `POST` | `/api/v1/Search` | Fuzzy search over primary names and aliases |
+| `POST` | `/api/v1/Search/alias` | Fuzzy search over aliases only |
 
 ```http
 POST /api/v1/Search
 Content-Type: application/json
 
-{ "name": "Banco Nacional de Cuba" }
+{ "name": "COPROVA" }
 ```
 
 ```json
 {
   "totalCount": 1,
   "distinctSdnTypes": [ "Entity" ],
-  "distinctCountries": [ "Cuba" ],
+  "distinctCountries": [ "France" ],
   "results": [
     {
-      "recordUniqueId": "306",
-      "lastName": "BANCO NACIONAL DE CUBA",
+      "matchScore": 100,
+      "matchedOn": "Alias",
+      "matchedAlias": "COPROVA",
+      "matchedAliasCategory": "Strong",
+      "recordUniqueId": "555",
+      "lastName": "COMERCIALIZACION DE PRODUCTOS VARIOS",
       "firstName": null,
       "sdnType": "Entity",
-      "country": "Cuba",
+      "country": "France",
       "isActive": true,
-      "xmlRecord": "<sdnEntry>…</sdnEntry>",
-      "matchScore": 100.0
+      "xmlRecord": "<sdnEntry>…</sdnEntry>"
     }
   ]
 }
 ```
 
-*The response above shows the shape only. Each result carries every `SanctionDetail` column except `Id`, plus `matchScore`.*
+*The response above is trimmed. Each result carries every `SanctionDetail` column except `Id`, plus the four match fields.*
 
 ### Country
 
@@ -322,6 +330,17 @@ Content-Type: application/json
 
 Indexes: `(RecordUniqueId)` unique, `(SdnType, LastName)`, `(IsActive, SdnType, LastName)`, and a full-text index on `(FirstName, LastName)`.
 
+**`SanctionAliases`** (one record has many)
+
+| Column | Notes |
+|---|---|
+| `Id` | `int`, primary key and full-text key |
+| `SanctionDetailId` | Foreign key to `SanctionDetails`, cascade delete |
+| `AliasUid` | OFAC `uid` of the `aka` element. Unique per record. |
+| `Type` | `a.k.a.`, `f.k.a.` or `n.k.a.` |
+| `Category` | `tinyint`: 1 = Strong, 2 = Weak |
+| `FirstName`, `LastName` | Alias name. **Full-text indexed.** |
+
 **`DataImportLogs`**: one row per import run, with `RanAtUtc`, `Parsed`, `Inserted`, `Updated`, `Unchanged`, `Removed`, `WasDownloaded`, `Succeeded` and `ErrorMessage`.
 
 ---
@@ -339,9 +358,20 @@ The tests use xUnit and NSubstitute and don't need a database.
 ---
 
 
+## Known limitations
+
+- Search results include delisted records. Check `isActive`.
+- Weak aliases are searched like strong ones, so expect more false positives from them.
+- Each result reports only its best-scoring alias.
+- Records delisted before alias support was added have no rows in `SanctionAliases`.
+- The search tolerance can't be set through the API.
+- The API has no authentication.
+
+---
+
 ## Roadmap
 
-- [ ] Index and search aliases (`akaList`)
+- [x] Index and search aliases (`akaList`)
 - [ ] Exclude delisted records from search by default, and let callers set `Tolerance`
 - [ ] Authentication (API key or JWT) on all endpoints
 - [ ] Integration tests for the upsert and delist logic against a real SQL Server (Testcontainers)
